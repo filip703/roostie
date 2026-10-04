@@ -25,6 +25,9 @@ export const fetchPuls = () => req('/api/puls')
 /** Passtyrning: Starta nu / Pausa / Budget / Nattläge (rad 1882). Bara admin. */
 export const styrPass = (trad, typ, varde = null) => post('/api/passtyrning', { trad, typ, varde })
 
+/** Förbrukat/gräns per tråd (rad 2573). Bara admin. */
+export const fetchPassBudget = () => req('/api/passbudget')
+
 /** Trådens kö: öppna rader, räknade av Sajts /api/ko (rad 1850). */
 export const fetchKo = (trad, kiosk = false) => req(`/api/ko?trad=${encodeURIComponent(trad)}${kiosk ? '&kiosk=1' : ''}`)
 

@@ -2000,3 +2000,29 @@ a.lank:hover { color: #c8defe; }
 .kopiera-meny { position: fixed; z-index: 101; display: flex; gap: 4px; padding: 4px; background: var(--panel-solid); border: 1px solid rgba(255,255,255,.2); border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.4); pointer-events: auto; }
 .kopiera-meny button { background: none; border: 0; color: inherit; font: inherit; font-size: 14px; padding: 10px 12px; min-height: 44px; border-radius: 8px; cursor: pointer; }
 .kopiera-meny button:active { background: rgba(255,255,255,.12); }
+
+/* Budget-dialogen (rad 2573) */
+.budgetdialog {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.5);
+  pointer-events: auto;
+}
+.budgetdialog-kort {
+  width: min(340px, 90vw);
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+  background: var(--panel-solid);
+}
+.budgetdialog-kort h3 { margin: 0; font-size: 15px; }
+.budgetdialog-nu, .budgetdialog-fraga { margin: 0; font-size: 13px; color: var(--muted); }
+.budgetdialog-fraga { color: var(--amber); min-height: 1.3em; }
+.budgetdialog-knappar, .budgetdialog-val { display: flex; gap: 8px; }
+.budgetdialog-knappar .btn { flex: 1; }
+.budgetdialog-val { justify-content: flex-end; }
+.budgetdialog-kort label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.budgetdialog-kort input { height: 34px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.05); color: var(--text); padding: 0 10px; font: inherit; }

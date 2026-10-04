@@ -1,3 +1,5 @@
+import { budgetFor } from './ui/budget.js'
+import { visaBudgetDialog } from './ui/budgetdialog.js'
 import * as THREE from 'three'
 import { medFokus, radFranUrl, markeraKlart, markeraSenare } from './ui/gorsjalv.js'
 import './ui/styles.css'
@@ -18,6 +20,7 @@ import {
   fetchThreads,
   fetchTavlan,
   styrPass,
+  fetchPassBudget,
   fetchKo,
   fetchMaskiner,
   fetchPuls,
@@ -426,9 +429,10 @@ const skyltlager = new Skyltlager(app, () => ({
     if (knapp === 'pausa' && pausade.has(trad)) typ = 'aterupptag'
     if (knapp === 'nattlage') varde = natt ? 'av' : 'pa'
     if (knapp === 'budget') {
-      const svar = globalThis.prompt(`Hur många pass per dag för ${trad}?`, '6')
-      if (svar == null) return
-      varde = String(Math.max(0, Math.floor(Number(svar) || 0)))
+      const nu = budgetFor(await fetchPassBudget().catch(() => null), trad)
+      const n = await visaBudgetDialog(app, trad, nu)
+      if (n == null) return
+      varde = String(n)
     }
     try {
       await styrPass(trad, typ, varde)
