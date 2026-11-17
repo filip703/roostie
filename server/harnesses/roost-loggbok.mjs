@@ -29,8 +29,8 @@ const ID = (trad) => `roost-loggbok:${trad}`
 
 /** Hur länge ett obesvarat "börjar" får räknas som pågående arbete. */
 const ARBETSFONSTER_MS = 2 * 60 * 60 * 1000
-/** Tavlan pollas inte hårdare än så här, oavsett hur ofta kolonin frågar. */
-const CACHE_MS = 20 * 1000
+/** Tavlan pollas inte hårdare än så här, oavsett hur ofta kolonin frågar (rad 22154: högst en läsning per 30 s). */
+const CACHE_MS = 30 * 1000
 const HAMTA_TIMEOUT_MS = 8000
 
 /** Trådar vi känner till: namn (det tavlan adresseras med: TILL PRODUKT) och visas (klarspråket en människa läser, rad 1813) samt vilken mark de bygger på. */
@@ -509,6 +509,12 @@ export function arbetsmangd(rader, nu = Date.now(), fonster = 24 * 60 * 60 * 100
     if (!per.has(trad)) per.set(trad, { trad, namn: info.namn, rader: 0, tecken: 0, senast: 0 })
   }
   return [...per.values()].sort((a, b) => b.tecken - a.tecken || a.namn.localeCompare(b.namn))
+}
+
+/** Tavlans rader ur samma minne som trådarna: /api/tavlan och /api/threads delar en läsning (rad 22154). */
+export async function tavlaRader() {
+  const { rader } = await tavlan()
+  return rader || []
 }
 
 export async function senasteRader(antal = 40) {

@@ -44,7 +44,7 @@ import { hideProject, hiddenCatalog, unhideProject } from './game/hidden-project
  * can never silently drop an archive. Everything else is wiring.
  */
 
-const POLL_MS = 15000
+const POLL_MS = 30000
 const app = document.getElementById('app')
 
 app.insertAdjacentHTML(
