@@ -252,7 +252,8 @@ async function hamtaRader() {
     return Array.isArray(rad) ? rad : rad?.rader || []
   }
   if (!url || !token) throw new Error('ROOST_LOGGBOK_URL och ROOST_ADMIN_TOKEN saknas')
-  const svar = await fetch(`${url}?token=${encodeURIComponent(token)}`, {
+  // Rad 22184: ?vy=latt ger de fält kolonin läser (text klippt till 700, commit till 7), hälften så stor läsning.
+  const svar = await fetch(`${url}?vy=latt&token=${encodeURIComponent(token)}`, {
     headers: { Accept: 'application/json' },
     signal: AbortSignal.timeout(HAMTA_TIMEOUT_MS),
   })
