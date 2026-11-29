@@ -13,6 +13,7 @@ import {
 } from './scan.mjs'
 import { senasteRader, skickaSvar as harnessSkickaSvar } from './harnesses/roost-loggbok.mjs'
 import { laesMaskiner } from './maskiner.mjs'
+import { hamtaEnheter } from './enheter.mjs'
 import { laesRoostie } from './roostie.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -408,7 +409,9 @@ export async function apiMiddleware(req, res, next) {
     }
 
     if (url.pathname === '/api/maskiner' && req.method === 'GET') {
-      return send(res, 200, await laesMaskiner())
+      // Containrarna ur maskinläsarens fil, barnens appar ur /api/roostie (rad 26376).
+      const [park, enheter] = await Promise.all([laesMaskiner(), hamtaEnheter()])
+      return send(res, 200, { ...park, maskiner: [...park.maskiner, ...enheter] })
     }
 
     // Roosts egen läsväg: agenternas puls, kommandokön och barnens skärmtid.

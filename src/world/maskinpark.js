@@ -61,6 +61,9 @@ const FALT = {
   nat: { namn: 'HEMMET · NÄT OCH WIFI', farg: TAL.petrol, ruta: [1, -1] },
   hem: { namn: 'HEMMET · HUSET', farg: TAL.honey, ruta: [-1, 1] },
   data: { namn: 'HEMMET · MÄTNING OCH MINNE', farg: TAL.camel, ruta: [1, 1] },
+  // Barnens appar (rad 26376) är inga containrar men tråden Enheters bygge. Egen gård längst
+  // ut, rakt bakom huset och datan, så broen går i gatan mellan dem och inget lag flyttar.
+  enheter: { namn: 'BARNENS APPAR · FÅGELN, IPAD, QUEST', farg: TAL.forest, ruta: [0, 3] },
 }
 /** Gårdarna som agenttavlan behöver känna till: nyckel, namn och färg. */
 export const FALTLISTA = Object.entries(FALT).map(([nyckel, f]) => ({ nyckel, namn: f.namn, farg: f.farg }))
@@ -111,6 +114,10 @@ const RAND_GEO = new THREE.CylinderGeometry(1, 1, 1, 6)
  * containervakten. Saknas ett namn står bara namnet, aldrig en gissning.
  */
 export const JOBB = {
+  // Barnens appar: bygget ur docs/enheter/karta.md (server/enheter.mjs har resten).
+  Fågeln: 'PC · exe 0.6.3',
+  'iPad-appen': 'iPad · 1.0.3 (96)',
+  Quest: 'ingen app än',
   'nexus-screentime': 'räknar skärmtid',
   'nexus-blockdevices': 'spärrar enheter',
   'nexus-commands': 'kör kommandon',
@@ -498,7 +505,9 @@ export class Maskinpark {
   radie() {
     if (!this.maskiner.size) return 0
     const r = this._faltradie()
-    return this._avstand(r) + r + 4
+    // Den gård som ligger längst ut avgör, inte de fyra hörnen: Barnens appar står längre bort.
+    const langst = Math.max(...Object.values(FALT).map(({ ruta }) => Math.hypot(...ruta) / Math.SQRT2))
+    return this._avstand(r) * langst + r + 4
   }
 
   /** Gårdens egen radie: så långt ut spiralen når för det största laget, plus lite kant. */

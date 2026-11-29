@@ -21,6 +21,7 @@ const TRADAR = [
   { trad: 'design', rader: 13, sista: 'notis', sedan: 300, till_filip: true },
   { trad: 'nexus', rader: 8, sista: 'stoppat', sedan: 55 },
   { trad: 'kolonin', rader: 3, sista: 'borjar', sedan: 2 },
+  { trad: 'enheter', rader: 6, sista: 'klart', sedan: 35 },
 ]
 
 const rader = []

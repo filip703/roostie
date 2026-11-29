@@ -42,6 +42,8 @@ const TRADAR = {
   design: { namn: 'Design', zon: 'nexus', repo: 'nexus' },
   'sajt-roostadmin': { namn: 'Sajt & Roostadmin', visas: 'Sajten', zon: 'roost-site', repo: 'roost-site' },
   kolonin: { namn: 'Kolonin', zon: 'roostie', repo: 'roostie' },
+  // Ny 28 nov: barnens appar på PC, iPad, Android och Quest (fageln/, roost-ios, widgets/).
+  enheter: { namn: 'Enheter', zon: 'nexus', repo: 'nexus' },
 }
 
 /** Trådnamn som får bli en astronaut. Allt annat avvisas innan det når en URL eller en sökväg. */

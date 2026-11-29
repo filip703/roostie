@@ -63,7 +63,7 @@ export function skyltFor(thread, status, nu = Date.now(), { pausad = false, vila
 
 /** Grupperna på plattan (rad 1814 p.2). Ledning står i mitten, utan eget ankare. */
 export const GRUPPER = [
-  { namn: 'Produkten', medlemmar: ['Appen', 'Produkt', 'Design', 'Kolonin'] },
+  { namn: 'Produkten', medlemmar: ['Appen', 'Produkt', 'Design', 'Kolonin', 'Enheter'] },
   { namn: 'Driften', medlemmar: ['Boxen och nätet', 'Box & moln', 'Huset', 'Nexus'] },
   { namn: 'Affären', medlemmar: ['Sajten', 'Sajt & Roostadmin', 'Roadmap'] },
 ]
