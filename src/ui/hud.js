@@ -539,7 +539,7 @@ export class Hud {
       for (const m of mina) {
         const b = document.createElement('button')
         b.type = 'button'
-        b.className = `agent ${m.status}`
+        b.className = `agent ${m.status}${m.omstartad ? ' omstartad' : ''}`
         const aktiv = m.status === 'ok' && m.sistaLogg && nu - m.sistaLogg < 5 * 60 * 1000
         b.title = m.detalj || m.namn
         b.innerHTML =

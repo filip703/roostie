@@ -1575,6 +1575,7 @@ kbd {
 
 .side .agent.ok .lampa { background: #7fa07f; }
 .side .agent.ok .lampa.pa { box-shadow: 0 0 8px #7fa07f; animation: agentpuls 2.4s ease-in-out infinite; }
+.side .agent.ok.omstartad .lampa { background: #d7a85f; box-shadow: 0 0 8px #d7a85f; }
 .side .agent.fel .lampa { background: #b65c57; box-shadow: 0 0 8px #b65c57; }
 .side .agent.nere .lampa { background: #5a625c; }
 .side .agent.nere .n,

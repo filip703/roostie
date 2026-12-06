@@ -10,7 +10,8 @@
  * blir varje maskin `okand` — aldrig `ok`.
  *
  * Filens form: { skriven: <epoch ms>, maskiner: [ { namn, status, grupp, detalj } ] }
- *   status: ok | nere | fel | okand      grupp: roost | nexus
+ *   status: ok | nere | fel | okand      grupp: roost | nat | hem | data
+ *   omstartad: true när en ok-maskin startades om den senaste halvtimmen (rad 27629)
  *   logg: [ { t: <epoch ms>, rad: <maskad text> } ]  — nyast först, max tolv
  */
 import fsp from 'node:fs/promises'
@@ -46,6 +47,8 @@ export async function laesMaskiner() {
       namn,
       // Gammal fil = vi vet inte. Att visa gårdagens gröna lampor är värre än att visa mörker.
       status: gammal ? 'okand' : status,
+      // Omstartad gäller bara en färsk mätning av en maskin som går.
+      omstartad: !gammal && status === 'ok' && m?.omstartad === true,
       grupp: GRUPPER.has(m?.grupp) ? m.grupp : 'hem',
       detalj: String(m?.detalj || '').slice(0, 120),
       // Sista loggraden = enda aktivitetssignalen. Gammal fil betyder att vi inte vet något

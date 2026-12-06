@@ -73,6 +73,7 @@ const FARG = {
   nere: TAL.dampad,
   fel: TAL.crit,
   okand: TAL.sage,
+  omstartad: TAL.honey,
 }
 const SLACKT = 0x2b332e
 /** Hur länge efter en loggrad en maskin räknas som arbetande. */
@@ -567,7 +568,7 @@ export class Maskinpark {
 
   set(lista) {
     const rader = Array.isArray(lista) ? lista : []
-    const nyckel = rader.map((m) => `${m.namn}:${m.status}:${m.sistaLogg || 0}`).join('|')
+    const nyckel = rader.map((m) => `${m.namn}:${m.status}:${m.omstartad ? 1 : 0}:${m.sistaLogg || 0}`).join('|')
     if (nyckel === this.nyckel) return
     this.nyckel = nyckel
     this.grupp.visible = rader.length > 0
@@ -591,6 +592,7 @@ export class Maskinpark {
         }
         post.plats = { grupp, i }
         post.status = m.status
+        post.omstartad = m.omstartad === true
         post.detalj = m.detalj || ''
         const logg = Number(m.sistaLogg) || 0
         // En ny loggrad sedan sist = maskinen gjorde något just nu. Blixten är kvitto på det.
@@ -1047,10 +1049,11 @@ export class Maskinpark {
         rm.color.set(FARG.fel)
         rm.opacity = pa ? 0.85 : 0.2
       } else if (post.status === 'ok') {
-        m.color.set(FARG.ok)
+        // Omstartad den senaste halvtimmen: samma lykta, men i honung (rad 27629).
+        m.color.set(post.omstartad ? FARG.omstartad : FARG.ok)
         m.opacity = arbetar ? 0.75 + Math.sin(sekunder * 2.4) * 0.25 : 0.34
         post.fyr.scale.setScalar(arbetar ? 1 + Math.sin(sekunder * 2.4) * 0.14 + post.blixt * 0.5 : 0.8)
-        rm.color.set(FARG.ok)
+        rm.color.set(post.omstartad ? FARG.omstartad : FARG.ok)
         rm.opacity = arbetar ? 0.45 + Math.sin(sekunder * 2.4) * 0.2 + post.blixt * 0.4 : 0.18
       } else {
         m.color.set(post.status === 'nere' ? FARG.nere : FARG.okand)

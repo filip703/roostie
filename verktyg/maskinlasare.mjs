@@ -22,6 +22,7 @@
 import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 const SOCKET = process.env.DOCKER_SOCKET || '/var/run/docker.sock'
 const UT = process.env.ROOSTIE_MASKINER_FIL || '/data/maskiner.json'
@@ -187,43 +188,63 @@ async function loggen(namn) {
  *   ok   — kör och startar inte om
  *   fel  — startar om i loop, eller har dött med en felkod
  *   nere — stoppad
+ *
+ * OMSTARTAD är ingen fjärde status utan en flagga på ok (rad 27629): containern går, men
+ * startades om den senaste halvtimmen — av docker själv (RestartCount) eller för hand, eller
+ * för att värden bootade (StartedAt långt efter Created). En nyskapad container är inte
+ * omstartad; den är bara ny. Flaggan ändrar inget i det som räknas som uppe, den gör bara
+ * att lyktan går i honung en stund så att en omstart syns från köket.
  */
-function las(c) {
+export const OMSTART_MS = 30 * 60 * 1000
+
+export function las(c, nu = Date.now()) {
   const s = c.State || {}
   if (s.Restarting) return { status: 'fel', detalj: `startar om (${c.RestartCount || 0} ganger)` }
   if (s.Running) {
     const halsa = s.Health?.Status
     if (halsa && halsa !== 'healthy') return { status: 'fel', detalj: `healthcheck: ${halsa}` }
-    return { status: 'ok', detalj: `uppe sedan ${String(s.StartedAt || '').slice(0, 16).replace('T', ' ')}` }
+    const start = Date.parse(s.StartedAt || '')
+    const skapad = Date.parse(c.Created || '')
+    const nyss = Number.isFinite(start) && nu - start >= 0 && nu - start < OMSTART_MS
+    const igen = Number(c.RestartCount || 0) > 0 || (Number.isFinite(skapad) && start - skapad > 60 * 1000)
+    const tid = String(s.StartedAt || '').slice(0, 16).replace('T', ' ')
+    if (nyss && igen) return { status: 'ok', omstartad: true, detalj: `omstartad ${tid}` }
+    return { status: 'ok', detalj: `uppe sedan ${tid}` }
   }
   const kod = Number(s.ExitCode || 0)
   return kod ? { status: 'fel', detalj: `avslutade med kod ${kod}` } : { status: 'nere', detalj: 'stoppad' }
 }
 
-const lista = await docker('/containers/json?all=1')
-const maskiner = []
-for (const rad of lista) {
-  const namn = String(rad.Names?.[0] || '').replace(/^\//, '')
-  if (!namn || HOPPA_OVER.has(namn)) continue
-  let detaljer
-  try {
-    detaljer = await docker(`/containers/${encodeURIComponent(namn)}/json`)
-  } catch {
-    // Forsvann mellan listningen och uppslaget. Att hoppa over den ar ratt: den finns inte.
-    continue
+async function kor() {
+  const lista = await docker('/containers/json?all=1')
+  const maskiner = []
+  for (const rad of lista) {
+    const namn = String(rad.Names?.[0] || '').replace(/^\//, '')
+    if (!namn || HOPPA_OVER.has(namn)) continue
+    let detaljer
+    try {
+      detaljer = await docker(`/containers/${encodeURIComponent(namn)}/json`)
+    } catch {
+      // Forsvann mellan listningen och uppslaget. Att hoppa over den ar ratt: den finns inte.
+      continue
+    }
+    const { status, detalj, omstartad = false } = las(detaljer)
+    const { sista: sistaLogg, logg } = status === 'ok' ? await loggen(namn) : { sista: 0, logg: [] }
+    maskiner.push({ namn, status, omstartad, detalj, sistaLogg, logg, grupp: GRUPP.get(namn) || 'hem' })
   }
-  const { status, detalj } = las(detaljer)
-  const { sista: sistaLogg, logg } = status === 'ok' ? await loggen(namn) : { sista: 0, logg: [] }
-  maskiner.push({ namn, status, detalj, sistaLogg, logg, grupp: GRUPP.get(namn) || 'hem' })
+
+  maskiner.sort((a, b) => a.namn.localeCompare(b.namn))
+
+  // Skriv via tempfil och byt namn: kolonin laser filen ofta och ska aldrig kunna fa halva.
+  const temp = `${UT}.${process.pid}.tmp`
+  fs.mkdirSync(path.dirname(UT), { recursive: true })
+  fs.writeFileSync(temp, JSON.stringify({ skriven: Date.now(), maskiner }, null, 1))
+  fs.renameSync(temp, UT)
+
+  const rakna = maskiner.reduce((o, m) => ((o[m.status] = (o[m.status] || 0) + 1), o), {})
+  if (maskiner.some((m) => m.omstartad)) rakna.omstartad = maskiner.filter((m) => m.omstartad).length
+  console.log(`${new Date().toISOString()} ${maskiner.length} maskiner ${JSON.stringify(rakna)}`)
 }
 
-maskiner.sort((a, b) => a.namn.localeCompare(b.namn))
-
-// Skriv via tempfil och byt namn: kolonin laser filen ofta och ska aldrig kunna fa halva.
-const temp = `${UT}.${process.pid}.tmp`
-fs.mkdirSync(path.dirname(UT), { recursive: true })
-fs.writeFileSync(temp, JSON.stringify({ skriven: Date.now(), maskiner }, null, 1))
-fs.renameSync(temp, UT)
-
-const rakna = maskiner.reduce((o, m) => ((o[m.status] = (o[m.status] || 0) + 1), o), {})
-console.log(`${new Date().toISOString()} ${maskiner.length} maskiner ${JSON.stringify(rakna)}`)
+// Körs som skript ur crontab; importeras av testet bara för las().
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) await kor()
