@@ -12,7 +12,7 @@ import {
   scanThreads,
 } from './scan.mjs'
 import { senasteRader, skickaSvar as harnessSkickaSvar } from './harnesses/roost-loggbok.mjs'
-import { laesMaskiner } from './maskiner.mjs'
+import { laesMaskiner, markeraAvstangda } from './maskiner.mjs'
 import { hamtaEnheter } from './enheter.mjs'
 import { laesRoostie } from './roostie.mjs'
 
@@ -410,8 +410,10 @@ export async function apiMiddleware(req, res, next) {
 
     if (url.pathname === '/api/maskiner' && req.method === 'GET') {
       // Containrarna ur maskinläsarens fil, barnens appar ur /api/roostie (rad 26376).
-      const [park, enheter] = await Promise.all([laesMaskiner(), hamtaEnheter()])
-      return send(res, 200, { ...park, maskiner: [...park.maskiner, ...enheter] })
+      // Pulsen säger vilka som är avstängda med flit (rad 27665).
+      const [park, enheter, roostie] = await Promise.all([laesMaskiner(), hamtaEnheter(), laesRoostie()])
+      const maskiner = markeraAvstangda(park.maskiner, roostie.puls)
+      return send(res, 200, { ...park, maskiner: [...maskiner, ...enheter] })
     }
 
     // Roosts egen läsväg: agenternas puls, kommandokön och barnens skärmtid.

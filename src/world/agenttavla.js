@@ -22,6 +22,7 @@ const PIXLAR = 128
 const FARG = {
   ok: CSS.gron,
   nere: CSS.dampad,
+  avstangd: CSS.dampad,
   fel: CSS.crit,
   okand: CSS.sage,
 }
@@ -91,7 +92,8 @@ export class Agenttavla {
     const arbetar = maskiner.filter((m) => m.status === 'ok' && m.sistaLogg && nu - m.sistaLogg < AKTIV_MS).length
     const tysta = maskiner.filter((m) => m.status === 'ok').length - arbetar
     const trasiga = maskiner.filter((m) => m.status === 'fel').length
-    const nere = maskiner.filter((m) => m.status === 'nere').length
+    // Avstängd med flit (rad 27665) räknas som nere, aldrig som fel.
+    const nere = maskiner.filter((m) => m.status === 'nere' || m.status === 'avstangd').length
 
     const y0 = huvud(c, {
       W,
@@ -164,7 +166,7 @@ export class Agenttavla {
         c.font = `400 21px ${SANS}`
         c.fillStyle = rgba('cream', 0.34)
         c.textAlign = 'right'
-        c.fillText(m.status === 'ok' ? sedan(m.sistaLogg) : m.status === 'nere' ? 'nere' : 'fel', x + spaltBredd - 26, y + 3)
+        c.fillText(m.status === 'ok' ? sedan(m.sistaLogg) : m.status === 'nere' ? 'nere' : m.status === 'avstangd' ? 'avstängd' : 'fel', x + spaltBredd - 26, y + 3)
         c.textAlign = 'left'
 
         y += 37

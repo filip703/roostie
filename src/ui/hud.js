@@ -1338,6 +1338,7 @@ const LAGE = { pagar: 'pågår', klart: 'klart', stoppat: 'stoppat', notis: '' }
 function statusOrd(status) {
   if (status === 'fel') return 'fel'
   if (status === 'nere') return 'nere'
+  if (status === 'avstangd') return 'avstängd'
   if (status === 'okand') return 'okänd'
   return 'kör'
 }

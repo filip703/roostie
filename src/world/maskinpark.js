@@ -9,6 +9,7 @@
  *   kör och arbetar   — rotorn snurrar, maskinen lyser i sin färg, ett ljus pulsar
  *   kör men tyst      — rotorn går på tomgång, allt dämpas (inget har hänt i loggen på en stund)
  *   nere              — stilla och mörkt
+ *   avstängd          — som nere, men med flit (rad 27665): släckt lykta, aldrig rött
  *   fel               — blinkande varningsljus
  *   okänd             — mörkt och stilla, för att ingen mätt (LAXOR 23: "vet ej" är aldrig "ok")
  *
@@ -71,6 +72,7 @@ export const FALTLISTA = Object.entries(FALT).map(([nyckel, f]) => ({ nyckel, na
 const FARG = {
   ok: TAL.gron,
   nere: TAL.dampad,
+  avstangd: TAL.dampad,
   fel: TAL.crit,
   okand: TAL.sage,
   omstartad: TAL.honey,
@@ -1056,10 +1058,10 @@ export class Maskinpark {
         rm.color.set(post.omstartad ? FARG.omstartad : FARG.ok)
         rm.opacity = arbetar ? 0.45 + Math.sin(sekunder * 2.4) * 0.2 + post.blixt * 0.4 : 0.18
       } else {
-        m.color.set(post.status === 'nere' ? FARG.nere : FARG.okand)
+        m.color.set(FARG[post.status] || FARG.okand)
         m.opacity = 0.22
         post.fyr.scale.setScalar(0.7)
-        rm.color.set(post.status === 'nere' ? FARG.nere : FARG.okand)
+        rm.color.set(FARG[post.status] || FARG.okand)
         rm.opacity = 0.1
       }
     }

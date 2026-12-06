@@ -11,6 +11,7 @@
  *
  * Filens form: { skriven: <epoch ms>, maskiner: [ { namn, status, grupp, detalj } ] }
  *   status: ok | nere | fel | okand      grupp: roost | nat | hem | data
+ *   (avstangd sätts inte av läsaren utan här i servern, se markeraAvstangda — rad 27665)
  *   omstartad: true när en ok-maskin startades om den senaste halvtimmen (rad 27629)
  *   logg: [ { t: <epoch ms>, rad: <maskad text> } ]  — nyast först, max tolv
  */
@@ -76,4 +77,27 @@ export async function laesMaskiner() {
     ? `Maskinparken har ingen färsk mätning${skriven ? ` sedan ${new Date(skriven).toLocaleString('sv-SE')}` : ''}`
     : ''
   return { maskiner, skriven, fel }
+}
+
+/**
+ * AVSTÄNGD MED FLIT ÄR INTE FEL (rad 27665). `docker stop` dödar med SIGKILL när containern
+ * inte hinner stänga själv, och då står den som "avslutade med kod 137" — samma bild som en
+ * krasch. Skillnaden finns bara i Roost: nexus verktyg/stoppa-agent.sh skriver status
+ * 'avstangd' i nx_agent_puls, med agentnamnet = containernamnet utan 'nexus-'. Containervakten
+ * läser samma markering och larmar inte; kolonin ska inte heller blinka rött för den.
+ *
+ * Pulsen kommer ur /api/roostie, som servern redan läser — läsaren på värden får ingen nyckel
+ * för det här. Bara en maskin som INTE går kan bli avstängd: startas agenten igen skriver den
+ * själv 'ok' i sin puls, och en container som kör är aldrig avstängd vad markeringen än säger.
+ */
+export function markeraAvstangda(maskiner, puls) {
+  const avstangda = new Set(
+    (Array.isArray(puls) ? puls : []).filter((p) => p?.status === 'avstangd').map((p) => String(p.agent || ''))
+  )
+  if (!avstangda.size) return maskiner
+  return maskiner.map((m) =>
+    (m.status === 'fel' || m.status === 'nere') && avstangda.has(m.namn.replace(/^nexus-/, ''))
+      ? { ...m, status: 'avstangd', omstartad: false, detalj: `avstängd med flit · ${m.detalj}`.slice(0, 120) }
+      : m
+  )
 }

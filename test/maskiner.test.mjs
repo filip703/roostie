@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { las, OMSTART_MS } from '../verktyg/maskinlasare.mjs'
-import { laesMaskiner } from '../server/maskiner.mjs'
+import { laesMaskiner, markeraAvstangda } from '../server/maskiner.mjs'
 
 /**
  * Maskinparkens tre lägen ur docker — uppe, nere, omstartad (rad 27629) — provade mot
@@ -71,4 +71,40 @@ test('servern släpper igenom omstartad bara för en färsk ok-maskin', async ()
     if (tidigare === undefined) delete process.env.ROOSTIE_MASKINER_FIL
     else process.env.ROOSTIE_MASKINER_FIL = tidigare
   }
+})
+
+/**
+ * Avstängd med flit (rad 27665): stoppa-agent.sh skriver 'avstangd' i pulsen, docker visar
+ * kod 137. Servern ska rita en släckt lykta, inte ett fel — men bara för det som inte går.
+ */
+test('avstängd med flit: kod 137 blir avstangd, inte fel', () => {
+  const l = las({ Created: iso(9e8), State: { Running: false, ExitCode: 137 } }, NU)
+  assert.equal(l.status, 'fel')
+  const [m] = markeraAvstangda([{ namn: 'nexus-frame', status: l.status, detalj: l.detalj, omstartad: false }], [
+    { agent: 'frame', status: 'avstangd' },
+  ])
+  assert.equal(m.status, 'avstangd')
+  assert.match(m.detalj, /^avstängd med flit · avslutade med kod 137/)
+})
+
+test('avstangd i pulsen rör inte en container som kör eller som saknar markering', () => {
+  const puls = [{ agent: 'skyddsvakt', status: 'avstangd' }, { agent: 'dns', status: 'ok' }]
+  const ut = markeraAvstangda(
+    [
+      { namn: 'nexus-skyddsvakt', status: 'ok', detalj: 'uppe sedan x' },
+      { namn: 'nexus-dns', status: 'fel', detalj: 'avslutade med kod 1' },
+      { namn: 'nexus-frame', status: 'nere', detalj: 'stoppad' },
+      { namn: 'nexus-skyddsvakt2', status: 'okand', detalj: '' },
+    ],
+    puls
+  )
+  assert.deepEqual(
+    ut.map((m) => m.status),
+    ['ok', 'fel', 'nere', 'okand']
+  )
+})
+
+test('utan puls (läsvägen nere) står allt kvar som docker säger', () => {
+  const in_ = [{ namn: 'nexus-frame', status: 'fel', detalj: 'avslutade med kod 137' }]
+  assert.deepEqual(markeraAvstangda(in_, undefined), in_)
 })
